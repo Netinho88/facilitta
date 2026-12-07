@@ -1,0 +1,93 @@
+<?php
+
+namespace App\Http\Controllers\Dashboard;
+
+use App\Http\Controllers\Controller;
+use App\Models\CompanyProduct;
+use App\Models\User;
+use Illuminate\Http\Request;
+
+class FeedController extends Controller
+{
+    public function home()
+    {
+        $companyProducts = CompanyProduct::with(['company.category'])
+            ->where('is_active', true)
+            ->whereHas('company', function ($companyQuery) {
+                $companyQuery->whereDoesntHave('pharmacy')
+                    ->orWhereHas('pharmacy', fn ($pharmacyQuery) => $pharmacyQuery->where('status', 'approved'));
+            })
+            ->latest()
+            ->take(8)
+            ->get();
+
+        $recentUsers = User::query()
+            ->latest()
+            ->take(6)
+            ->get();
+
+        $needyUsers = User::query()
+            ->where('type', 'needy')
+            ->latest()
+            ->take(3)
+            ->get();
+
+        return view('dashboard.home', [
+            'companyProducts' => $companyProducts,
+            'recentUsers' => $recentUsers,
+            'needyUsers' => $needyUsers,
+        ]);
+    }
+
+    public function companies(Request $request)
+    {
+        $q = trim((string) $request->query('q', ''));
+        $category = trim((string) $request->query('category', ''));
+
+        $query = CompanyProduct::with(['company.category'])
+            ->where('is_active', true)
+            ->whereHas('company', function ($companyQuery) {
+                $companyQuery->whereDoesntHave('pharmacy')
+                    ->orWhereHas('pharmacy', fn ($pharmacyQuery) => $pharmacyQuery->where('status', 'approved'));
+            });
+
+        if ($q !== '') {
+            $query->where(function ($sub) use ($q) {
+                $sub->where('name', 'like', "%{$q}%")
+                    ->orWhere('description', 'like', "%{$q}%")
+                    ->orWhereHas('company', function ($companyQuery) use ($q) {
+                        $companyQuery->where('company_name', 'like', "%{$q}%");
+                    });
+            });
+        }
+
+        if ($category !== '') {
+            $query->whereHas('company.category', function ($catQuery) use ($category) {
+                $catQuery->where('name', $category);
+            });
+        }
+
+        $companyProducts = $query->latest()->paginate(18)->withQueryString();
+
+        $categories = CompanyProduct::query()
+            ->with('company.category')
+            ->where('is_active', true)
+            ->whereHas('company', function ($companyQuery) {
+                $companyQuery->whereDoesntHave('pharmacy')
+                    ->orWhereHas('pharmacy', fn ($pharmacyQuery) => $pharmacyQuery->where('status', 'approved'));
+            })
+            ->get()
+            ->pluck('company.category.name')
+            ->filter()
+            ->unique()
+            ->sort()
+            ->values();
+
+        return view('dashboard.companies', [
+            'companyProducts' => $companyProducts,
+            'categories' => $categories,
+            'q' => $q,
+            'selectedCategory' => $category,
+        ]);
+    }
+}

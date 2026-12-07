@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Facilita - Login</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>[x-cloak] { display: none !important; }</style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: { DEFAULT: '#FF6B00', 50: '#fff7ed', 600: '#ea580c' }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body
+    class="bg-gray-50 flex flex-col justify-center min-h-screen py-12 sm:px-6 lg:px-8"
+    x-data="{ pageLoading: false }"
+>
+    <div
+        x-show="pageLoading"
+        x-cloak
+        class="fixed inset-0 z-[120] bg-white/95 backdrop-blur-sm flex flex-col items-center justify-center"
+    >
+        <div class="text-center mb-6">
+            <p class="text-4xl font-black tracking-wide text-brand">FACILITA</p>
+            <p class="text-sm font-medium text-brand/90 mt-1">Agora tudo se tornou mais facil.</p>
+        </div>
+        <div class="w-16 h-16 rounded-full border-4 border-orange-200 border-t-brand animate-spin"></div>
+    </div>
+
+    <div class="sm:mx-auto sm:w-full sm:max-w-md">
+        <a href="/" class="flex justify-center mb-6">
+            <span class="text-3xl font-bold text-brand">FACILITA</span>
+        </a>
+        <h2 class="text-center text-3xl font-extrabold text-gray-900">
+            Entrar na conta
+        </h2>
+        <p class="mt-2 text-center text-sm text-gray-600">
+            Acesse para continuar na plataforma
+        </p>
+    </div>
+
+    <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-xl">
+        <div class="bg-white py-8 px-4 shadow-xl shadow-orange-900/5 sm:rounded-2xl sm:px-10 border border-gray-100">
+            <x-auth-session-status class="mb-4" :status="session('status')" />
+
+            @if ($errors->any())
+                <div class="mb-6 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                    <ul class="list-disc pl-5 space-y-1">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <form class="space-y-6" method="POST" action="{{ route('login') }}" x-data="{ showPassword: false }" @submit="pageLoading = true">
+                @csrf
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Email</label>
+                    <div class="mt-1">
+                        <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus class="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-brand focus:border-brand sm:text-sm" />
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Senha</label>
+                    <div class="mt-1 relative">
+                        <input id="password" :type="showPassword ? 'text' : 'password'" name="password" required autocomplete="current-password" class="appearance-none block w-full px-3 py-2 pr-24 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-brand focus:border-brand sm:text-sm" />
+                        <button type="button" @click="showPassword = !showPassword" class="absolute inset-y-0 right-0 px-3 text-sm font-medium text-gray-500 hover:text-brand">
+                            <span x-text="showPassword ? 'Ocultar' : 'Mostrar'"></span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <label for="remember_me" class="inline-flex items-center text-sm text-gray-600">
+                        <input id="remember_me" type="checkbox" name="remember" class="rounded border-gray-300 text-brand shadow-sm focus:border-brand focus:ring focus:ring-brand/30 focus:ring-opacity-50">
+                        <span class="ml-2">Lembrar-me</span>
+                    </label>
+
+                    @if (Route::has('password.request'))
+                        <a class="text-sm font-medium text-brand hover:underline" href="{{ route('password.request') }}">
+                            Esqueceu a senha?
+                        </a>
+                    @endif
+                </div>
+
+                <button type="submit" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-xl shadow-sm text-sm font-bold text-white bg-brand hover:bg-orange-600 focus:outline-none transition-colors">
+                    Entrar
+                </button>
+            </form>
+
+            <div class="mt-4">
+                <a href="{{ route('auth.google.redirect') }}" class="w-full inline-flex items-center justify-center gap-3 py-3 px-4 border border-gray-300 rounded-xl shadow-sm bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
+                        <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.8 3.5 14.6 2.6 12 2.6 6.9 2.6 2.8 6.7 2.8 11.8S6.9 21 12 21c6.9 0 9.1-4.8 9.1-7.3 0-.5-.1-.9-.1-1.2H12z"/>
+                    </svg>
+                    Continuar com Google
+                </a>
+            </div>
+
+            <div class="mt-6">
+                <div class="relative">
+                    <div class="absolute inset-0 flex items-center">
+                        <div class="w-full border-t border-gray-300"></div>
+                    </div>
+                    <div class="relative flex justify-center text-sm">
+                        <span class="px-2 bg-white text-gray-500">Ainda nao tem conta?</span>
+                    </div>
+                </div>
+                <div class="mt-6">
+                    <a href="{{ route('register') }}" class="w-full inline-flex justify-center py-3 px-4 border border-gray-300 rounded-xl shadow-sm bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 transition-colors">
+                        Criar conta
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>lucide.createIcons();</script>
+</body>
+</html>

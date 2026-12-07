@@ -1,0 +1,45 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    :root {
+        color-scheme: light;
+        --color-app-bg: #f7f7f8;
+        --color-surface: #ffffff;
+        --color-surface-soft: #f3f4f6;
+        --color-border: #e5e7eb;
+        --color-text: #1f2937;
+        --color-text-muted: #6b7280;
+        --color-primary: #d92d20;
+        --color-primary-soft: #fdecec;
+        --color-primary-dark: #b42318;
+    }
+
+    html {
+        background-color: var(--color-app-bg);
+    }
+
+    body {
+        @apply bg-background text-text antialiased;
+        font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+    }
+
+    * {
+        @apply border-border;
+    }
+
+    ::selection {
+        background: rgba(217, 45, 32, 0.18);
+    }
+
+    .dark {
+        color-scheme: dark;
+    }
+}
+
+@layer components {
+    .app-shell-surface {
+        @apply bg-white border border-red-100 shadow-sm;
+    }
+}

@@ -1,0 +1,142 @@
+diff --git a/backups/optimization-04/app_Http_Controllers_Dashboard_FeedController.php.before-feed-optimization.20261102_132404_007.bak b/app/Http/Controllers/Dashboard/FeedController.php
+index 3270b75..b287fa3 100644
+--- a/backups/optimization-04/app_Http_Controllers_Dashboard_FeedController.php.before-feed-optimization.20261102_132404_007.bak
++++ b/app/Http/Controllers/Dashboard/FeedController.php
+@@ -3,30 +3,29 @@
+ namespace App\Http\Controllers\Dashboard;
+ 
+ use App\Http\Controllers\Controller;
++use App\Models\CompanyCategory;
+ use App\Models\CompanyProduct;
+ use App\Models\User;
+ use Illuminate\Http\Request;
++use Illuminate\Support\Facades\DB;
+ 
+ class FeedController extends Controller
+ {
+     public function home()
+     {
+-        $companyProducts = CompanyProduct::with(['company.category'])
+-            ->where('is_active', true)
+-            ->whereHas('company', function ($companyQuery) {
+-                $companyQuery->whereDoesntHave('pharmacy')
+-                    ->orWhereHas('pharmacy', fn ($pharmacyQuery) => $pharmacyQuery->where('status', 'approved'));
+-            })
++        $companyProducts = $this->eligibleCompanyProducts()
+             ->latest()
+             ->take(8)
+-            ->get();
++            ->pluck('id');
+ 
+         $recentUsers = User::query()
++            ->select(['id', 'name', 'type'])
+             ->latest()
+             ->take(6)
+             ->get();
+ 
+         $needyUsers = User::query()
++            ->select(['id', 'name', 'description'])
+             ->where('type', 'needy')
+             ->latest()
+             ->take(3)
+@@ -44,12 +43,19 @@ class FeedController extends Controller
+         $q = trim((string) $request->query('q', ''));
+         $category = trim((string) $request->query('category', ''));
+ 
+-        $query = CompanyProduct::with(['company.category'])
+-            ->where('is_active', true)
+-            ->whereHas('company', function ($companyQuery) {
+-                $companyQuery->whereDoesntHave('pharmacy')
+-                    ->orWhereHas('pharmacy', fn ($pharmacyQuery) => $pharmacyQuery->where('status', 'approved'));
+-            });
++        $query = $this->eligibleCompanyProducts()
++            ->select([
++                'company_products.id',
++                'company_products.company_id',
++                'company_products.name',
++                'company_products.description',
++                'company_products.price',
++                'company_products.image',
++            ])
++            ->with([
++                'company:id,company_name,logo,nif,status,company_category_id',
++                'company.category:id,name',
++            ]);
+ 
+         if ($q !== '') {
+             $query->where(function ($sub) use ($q) {
+@@ -69,15 +75,28 @@ class FeedController extends Controller
+ 
+         $companyProducts = $query->latest()->paginate(18)->withQueryString();
+ 
+-        $categories = CompanyProduct::query()
+-            ->with('company.category')
+-            ->where('is_active', true)
+-            ->whereHas('company', function ($companyQuery) {
+-                $companyQuery->whereDoesntHave('pharmacy')
+-                    ->orWhereHas('pharmacy', fn ($pharmacyQuery) => $pharmacyQuery->where('status', 'approved'));
++        $eligibleCategoryIds = DB::table('company_products')
++            ->join('companies', 'companies.id', '=', 'company_products.company_id')
++            ->where('company_products.is_active', true)
++            ->whereNotNull('companies.company_category_id')
++            ->where(function ($query) {
++                $query->whereNotExists(function ($pharmacyQuery) {
++                    $pharmacyQuery->selectRaw('1')
++                        ->from('pharmacies')
++                        ->whereColumn('pharmacies.company_id', 'companies.id');
++                })->orWhereExists(function ($pharmacyQuery) {
++                    $pharmacyQuery->selectRaw('1')
++                        ->from('pharmacies')
++                        ->whereColumn('pharmacies.company_id', 'companies.id')
++                        ->where('pharmacies.status', 'approved');
++                });
+             })
+-            ->get()
+-            ->pluck('company.category.name')
++            ->select('companies.company_category_id')
++            ->distinct();
++
++        $categories = CompanyCategory::query()
++            ->whereIn('id', $eligibleCategoryIds)
++            ->pluck('name')
+             ->filter()
+             ->unique()
+             ->sort()
+@@ -90,4 +109,14 @@ class FeedController extends Controller
+             'selectedCategory' => $category,
+         ]);
+     }
++
++    private function eligibleCompanyProducts()
++    {
++        return CompanyProduct::query()
++            ->where('is_active', true)
++            ->whereHas('company', function ($companyQuery) {
++                $companyQuery->whereDoesntHave('pharmacy')
++                    ->orWhereHas('pharmacy', fn ($pharmacyQuery) => $pharmacyQuery->where('status', 'approved'));
++            });
++    }
+ }
+
+diff --git a/backups/optimization-04/resources_views_dashboard_companies.blade.php.before-feed-optimization.20261102_132404_007.bak b/resources/views/dashboard/companies.blade.php
+index 016099b..b964925 100644
+--- a/backups/optimization-04/resources_views_dashboard_companies.blade.php.before-feed-optimization.20261102_132404_007.bak
++++ b/resources/views/dashboard/companies.blade.php
+@@ -114,7 +114,7 @@
+             >
+                 <div class="h-44 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-slate-800/90 dark:to-slate-950">
+                     @if ($product->imageUrl())
+-                        <img src="{{ $product->imageUrl() }}" alt="{{ $product->name }}" class="w-full h-full object-cover">
++                        <img src="{{ $product->imageUrl() }}" alt="{{ $product->name }}" loading="lazy" decoding="async" class="w-full h-full object-cover">
+                     @else
+                         <div class="h-full w-full flex items-center justify-center text-xs font-semibold text-orange-400 uppercase tracking-widest">
+                             Sem imagem
+@@ -126,7 +126,7 @@
+                         <div class="flex items-center gap-2">
+                             <div class="w-8 h-8 rounded-lg overflow-hidden bg-gray-100 border border-gray-200 dark:bg-slate-800/80 dark:border-slate-700/70">
+                                 @if (optional($product->company)->logo)
+-                                    <img src="{{ $product->company->logo }}" alt="{{ $product->company->company_name }}" class="w-full h-full object-cover">
++                                    <img src="{{ $product->company->logo }}" alt="{{ $product->company->company_name }}" loading="lazy" decoding="async" class="w-full h-full object-cover">
+                                 @endif
+                             </div>
+                             <span class="text-xs text-gray-500 dark:text-slate-300">{{ optional($product->company)->company_name ?? '-' }}</span>

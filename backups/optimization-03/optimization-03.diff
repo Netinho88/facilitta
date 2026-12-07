@@ -1,0 +1,379 @@
+diff --git a/backups/optimization-03/resources_views_auth_login.blade.php.before-ux.20261102_130728_846.bak b/resources/views/auth/login.blade.php
+index c6e2640..f27d175 100644
+--- a/backups/optimization-03/resources_views_auth_login.blade.php.before-ux.20261102_130728_846.bak
++++ b/resources/views/auth/login.blade.php
+@@ -19,21 +19,7 @@
+         }
+     </script>
+ </head>
+-<body
+-    class="bg-gray-50 flex flex-col justify-center min-h-screen py-12 sm:px-6 lg:px-8"
+-    x-data="{ pageLoading: false }"
+->
+-    <div
+-        x-show="pageLoading"
+-        x-cloak
+-        class="fixed inset-0 z-[120] bg-white/95 backdrop-blur-sm flex flex-col items-center justify-center"
+-    >
+-        <div class="text-center mb-6">
+-            <p class="text-4xl font-black tracking-wide text-brand">FACILITA</p>
+-            <p class="text-sm font-medium text-brand/90 mt-1">Agora tudo se tornou mais facil.</p>
+-        </div>
+-        <div class="w-16 h-16 rounded-full border-4 border-orange-200 border-t-brand animate-spin"></div>
+-    </div>
++<body class="bg-gray-50 flex flex-col justify-center min-h-screen py-12 sm:px-6 lg:px-8">
+ 
+     <div class="sm:mx-auto sm:w-full sm:max-w-md">
+         <a href="/" class="flex justify-center mb-6">
+@@ -51,34 +37,26 @@
+         <div class="bg-white py-8 px-4 shadow-xl shadow-orange-900/5 sm:rounded-2xl sm:px-10 border border-gray-100">
+             <x-auth-session-status class="mb-4" :status="session('status')" />
+ 
+-            @if ($errors->any())
+-                <div class="mb-6 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+-                    <ul class="list-disc pl-5 space-y-1">
+-                        @foreach ($errors->all() as $error)
+-                            <li>{{ $error }}</li>
+-                        @endforeach
+-                    </ul>
+-                </div>
+-            @endif
+-
+-            <form class="space-y-6" method="POST" action="{{ route('login') }}" x-data="{ showPassword: false }" @submit="pageLoading = true">
++            <form class="space-y-6" method="POST" action="{{ route('login') }}" x-data="{ showPassword: false, submitting: false }" @submit="if (submitting) { $event.preventDefault(); return; } submitting = true">
+                 @csrf
+ 
+                 <div>
+-                    <label class="block text-sm font-medium text-gray-700">Email</label>
++                    <label for="email" class="block text-sm font-medium text-gray-700">Email</label>
+                     <div class="mt-1">
+-                        <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus class="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-brand focus:border-brand sm:text-sm" />
++                        <input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username" @error('email') aria-invalid="true" aria-describedby="login-email-error" @enderror class="appearance-none block w-full min-h-11 px-3 py-2 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-brand focus:border-brand sm:text-sm" />
+                     </div>
++                    @error('email')<p id="login-email-error" role="alert" class="mt-2 text-sm text-red-700">{{ $message }}</p>@enderror
+                 </div>
+ 
+                 <div>
+-                    <label class="block text-sm font-medium text-gray-700">Senha</label>
++                    <label for="password" class="block text-sm font-medium text-gray-700">Senha</label>
+                     <div class="mt-1 relative">
+-                        <input id="password" :type="showPassword ? 'text' : 'password'" name="password" required autocomplete="current-password" class="appearance-none block w-full px-3 py-2 pr-24 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-brand focus:border-brand sm:text-sm" />
+-                        <button type="button" @click="showPassword = !showPassword" class="absolute inset-y-0 right-0 px-3 text-sm font-medium text-gray-500 hover:text-brand">
++                        <input id="password" :type="showPassword ? 'text' : 'password'" name="password" required autocomplete="current-password" @error('password') aria-invalid="true" aria-describedby="login-password-error" @enderror class="appearance-none block w-full min-h-11 px-3 py-2 pr-24 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-brand focus:border-brand sm:text-sm" />
++                        <button type="button" @click="showPassword = !showPassword" :aria-label="showPassword ? 'Ocultar senha' : 'Mostrar senha'" class="absolute inset-y-0 right-0 min-w-11 px-3 text-sm font-medium text-gray-500 hover:text-brand focus:outline-none focus:ring-2 focus:ring-brand focus:ring-inset">
+                             <span x-text="showPassword ? 'Ocultar' : 'Mostrar'"></span>
+                         </button>
+                     </div>
++                    @error('password')<p id="login-password-error" role="alert" class="mt-2 text-sm text-red-700">{{ $message }}</p>@enderror
+                 </div>
+ 
+                 <div class="flex items-center justify-between">
+@@ -94,8 +72,9 @@
+                     @endif
+                 </div>
+ 
+-                <button type="submit" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-xl shadow-sm text-sm font-bold text-white bg-brand hover:bg-orange-600 focus:outline-none transition-colors">
+-                    Entrar
++                <button type="submit" :disabled="submitting" :aria-busy="submitting" :class="submitting ? 'opacity-80 cursor-wait' : ''" class="w-full min-h-12 flex items-center justify-center gap-2 py-3 px-4 border border-transparent rounded-xl shadow-sm text-sm font-bold text-white bg-brand hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 transition-colors disabled:cursor-wait" aria-live="polite">
++                    <svg x-show="submitting" x-cloak class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
++                    <span x-text="submitting ? 'A entrar...' : 'Entrar'">Entrar</span>
+                 </button>
+             </form>
+ 
+
+diff --git a/backups/optimization-03/resources_views_auth_register.blade.php.before-ux.20261102_130728_846.bak b/resources/views/auth/register.blade.php
+index 982f00b..7225cdd 100644
+--- a/backups/optimization-03/resources_views_auth_register.blade.php.before-ux.20261102_130728_846.bak
++++ b/resources/views/auth/register.blade.php
+@@ -22,21 +22,7 @@
+         }
+     </script>
+ </head>
+-<body
+-    class="bg-gray-50 flex flex-col justify-center min-h-screen py-12 sm:px-6 lg:px-8"
+-    x-data="{ pageLoading: false }"
+->
+-    <div
+-        x-show="pageLoading"
+-        x-cloak
+-        class="fixed inset-0 z-[5000] bg-white/95 backdrop-blur-sm flex flex-col items-center justify-center"
+-    >
+-        <div class="text-center mb-6">
+-            <p class="text-4xl font-black tracking-wide text-brand">FACILITA</p>
+-            <p class="text-sm font-medium text-brand/90 mt-1">Agora tudo se tornou mais facil.</p>
+-        </div>
+-        <div class="w-16 h-16 rounded-full border-4 border-orange-200 border-t-brand animate-spin"></div>
+-    </div>
++<body class="bg-gray-50 flex flex-col justify-center min-h-screen py-12 sm:px-6 lg:px-8">
+ 
+     <div class="sm:mx-auto sm:w-full sm:max-w-md">
+         <a href="/" class="flex justify-center mb-6">
+@@ -53,7 +39,8 @@
+     <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-3xl" x-data="{ accountType: '{{ old('type', 'user') }}' }">
+         <div class="bg-white py-8 px-4 shadow-xl shadow-orange-900/5 sm:rounded-2xl sm:px-10 border border-gray-100">
+             @if ($errors->any())
+-                <div class="mb-6 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
++                <div id="registration-errors" role="alert" aria-live="assertive" tabindex="-1" class="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700 focus:outline-none focus:ring-2 focus:ring-red-500">
++                    <p class="mb-2 font-semibold">Não foi possível concluir o cadastro. Verifica os dados indicados:</p>
+                     <ul class="list-disc pl-5 space-y-1">
+                         @foreach ($errors->all() as $error)
+                             <li>{{ $error }}</li>
+@@ -110,13 +97,16 @@
+                 </button>
+             </div>
+ 
++            <p class="-mt-4 mb-5 text-xs text-gray-600"><span class="font-bold text-red-600">*</span> Campos obrigatórios. Alguns campos dependem do perfil selecionado.</p>
++
+             <form
+                 class="space-y-6"
++                id="registration-form"
+                 action="{{ route('register') }}"
+                 method="POST"
+                 enctype="multipart/form-data"
+-                x-data="Object.assign(registerLocation(), { password: '', passwordConfirmation: '', showPassword: false, showPasswordConfirmation: false })"
+-                @submit="if (!validateBeforeSubmit($event, accountType)) { return; } pageLoading = true"
++                x-data="Object.assign(registerLocation(), { password: '', passwordConfirmation: '', showPassword: false, showPasswordConfirmation: false, submitting: false })"
++                @submit="if (submitting) { $event.preventDefault(); return; } if (!validateBeforeSubmit($event, accountType)) { return; } submitting = true"
+             >
+                 @csrf
+                 <input type="hidden" name="type" :value="accountType">
+@@ -129,21 +119,21 @@
+ 
+                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div>
+-                        <label class="block text-sm font-medium text-gray-700">Nome Completo</label>
++                        <label class="block text-sm font-medium text-gray-700">Nome Completo <span class="text-red-600">*</span></label>
+                         <div class="mt-1">
+-                            <input type="text" name="name" value="{{ old('name') }}" required class="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-brand focus:border-brand sm:text-sm" />
++                            <input type="text" name="name" value="{{ old('name') }}" required autocomplete="name" class="appearance-none block w-full min-h-11 px-3 py-2 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-brand focus:border-brand sm:text-sm" />
+                         </div>
+                     </div>
+                     <div>
+-                        <label class="block text-sm font-medium text-gray-700">Email</label>
++                        <label class="block text-sm font-medium text-gray-700">Email <span class="text-red-600">*</span></label>
+                         <div class="mt-1">
+-                            <input type="email" name="email" value="{{ old('email') }}" required class="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-brand focus:border-brand sm:text-sm" />
++                            <input type="email" name="email" value="{{ old('email') }}" required autocomplete="email" class="appearance-none block w-full min-h-11 px-3 py-2 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-brand focus:border-brand sm:text-sm" />
+                         </div>
+                     </div>
+                     <div class="md:col-span-2">
+-                        <label class="block text-sm font-medium text-gray-700">Telefone</label>
++                        <label class="block text-sm font-medium text-gray-700">Telefone <span class="text-red-600">*</span></label>
+                         <div class="mt-1 flex gap-3">
+-                            <select name="phone_country_code" required class="w-32 px-3 py-2 border border-gray-300 rounded-lg focus:ring-brand focus:border-brand">
++                            <select name="phone_country_code" required autocomplete="tel-country-code" class="w-32 shrink-0 min-h-11 px-3 py-2 border border-gray-300 rounded-lg focus:ring-brand focus:border-brand">
+                                 <option value="+244" {{ old('phone_country_code', '+244') === '+244' ? 'selected' : '' }}>Angola +244</option>
+                                 <option value="+258" {{ old('phone_country_code') === '+258' ? 'selected' : '' }}>Mocambique +258</option>
+                                 <option value="+351" {{ old('phone_country_code') === '+351' ? 'selected' : '' }}>Portugal +351</option>
+@@ -151,27 +141,27 @@
+                                 <option value="+27" {{ old('phone_country_code') === '+27' ? 'selected' : '' }}>Africa do Sul +27</option>
+                                 <option value="+1" {{ old('phone_country_code') === '+1' ? 'selected' : '' }}>EUA +1</option>
+                             </select>
+-                            <input type="text" name="phone_number" value="{{ old('phone_number') }}" required inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/[^0-9]/g,'')" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-brand focus:border-brand" placeholder="Ex: 924778157" />
++                            <input type="tel" name="phone_number" value="{{ old('phone_number') }}" required autocomplete="tel-national" inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/[^0-9]/g,'')" class="min-w-0 min-h-11 flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-brand focus:border-brand" placeholder="Ex: 924778157" />
+                         </div>
+                         <p class="mt-1 text-xs text-gray-500">Exemplo: Angola +244 924778157</p>
+                     </div>
+                 </div>
+ 
+                 <div>
+-                    <label class="block text-sm font-medium text-gray-700">Senha</label>
++                    <label class="block text-sm font-medium text-gray-700">Senha <span class="text-red-600">*</span></label>
+                     <div class="mt-1 relative">
+-                        <input :type="showPassword ? 'text' : 'password'" name="password" x-model="password" required class="appearance-none block w-full px-3 py-2 pr-24 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-brand focus:border-brand sm:text-sm" />
+-                        <button type="button" @click="showPassword = !showPassword" class="absolute inset-y-0 right-0 px-3 text-sm font-medium text-gray-500 hover:text-brand">
++                        <input :type="showPassword ? 'text' : 'password'" name="password" autocomplete="new-password" x-model="password" required class="appearance-none block w-full min-h-11 px-3 py-2 pr-24 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-brand focus:border-brand sm:text-sm" />
++                        <button type="button" @click="showPassword = !showPassword" :aria-label="showPassword ? 'Ocultar senha' : 'Mostrar senha'" class="absolute inset-y-0 right-0 min-w-11 px-3 text-sm font-medium text-gray-500 hover:text-brand focus:outline-none focus:ring-2 focus:ring-brand focus:ring-inset">
+                             <span x-text="showPassword ? 'Ocultar' : 'Mostrar'"></span>
+                         </button>
+                     </div>
+                 </div>
+ 
+                 <div>
+-                    <label class="block text-sm font-medium text-gray-700">Confirmar Senha</label>
++                    <label class="block text-sm font-medium text-gray-700">Confirmar Senha <span class="text-red-600">*</span></label>
+                     <div class="mt-1 relative">
+-                        <input :type="showPasswordConfirmation ? 'text' : 'password'" name="password_confirmation" x-model="passwordConfirmation" required class="appearance-none block w-full px-3 py-2 pr-24 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-brand focus:border-brand sm:text-sm" />
+-                        <button type="button" @click="showPasswordConfirmation = !showPasswordConfirmation" class="absolute inset-y-0 right-0 px-3 text-sm font-medium text-gray-500 hover:text-brand">
++                        <input :type="showPasswordConfirmation ? 'text' : 'password'" name="password_confirmation" autocomplete="new-password" x-model="passwordConfirmation" required class="appearance-none block w-full min-h-11 px-3 py-2 pr-24 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-brand focus:border-brand sm:text-sm" />
++                        <button type="button" @click="showPasswordConfirmation = !showPasswordConfirmation" :aria-label="showPasswordConfirmation ? 'Ocultar confirmação da senha' : 'Mostrar confirmação da senha'" class="absolute inset-y-0 right-0 min-w-11 px-3 text-sm font-medium text-gray-500 hover:text-brand focus:outline-none focus:ring-2 focus:ring-brand focus:ring-inset">
+                             <span x-text="showPasswordConfirmation ? 'Ocultar' : 'Mostrar'"></span>
+                         </button>
+                     </div>
+@@ -187,14 +177,14 @@
+                         </label>
+                         <select name="blood_group" :required="accountType === 'needy'" class="block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-brand focus:border-brand">
+                             <option value="">Selecione...</option>
+-                            <option>A+</option>
+-                            <option>A-</option>
+-                            <option>O+</option>
+-                            <option>O-</option>
+-                            <option>B+</option>
+-                            <option>B-</option>
+-                            <option>AB+</option>
+-                            <option>AB-</option>
++                            <option {{ old('blood_group') === 'A+' ? 'selected' : '' }}>A+</option>
++                            <option {{ old('blood_group') === 'A-' ? 'selected' : '' }}>A-</option>
++                            <option {{ old('blood_group') === 'O+' ? 'selected' : '' }}>O+</option>
++                            <option {{ old('blood_group') === 'O-' ? 'selected' : '' }}>O-</option>
++                            <option {{ old('blood_group') === 'B+' ? 'selected' : '' }}>B+</option>
++                            <option {{ old('blood_group') === 'B-' ? 'selected' : '' }}>B-</option>
++                            <option {{ old('blood_group') === 'AB+' ? 'selected' : '' }}>AB+</option>
++                            <option {{ old('blood_group') === 'AB-' ? 'selected' : '' }}>AB-</option>
+                         </select>
+                     </div>
+                 </div>
+@@ -204,7 +194,7 @@
+                         <h3 class="font-semibold text-gray-800">Registo de Farmácia</h3>
+                         <p class="text-sm text-gray-600">O estabelecimento só será publicado depois da análise dos dados e da licença pela equipa Facilita.</p>
+                         <div>
+-                            <label class="block text-sm font-medium text-gray-700">Nome comercial</label>
++                            <label class="block text-sm font-medium text-gray-700">Nome comercial <span class="text-red-600">*</span></label>
+                             <input type="text" name="company_name" value="{{ old('company_name') }}" :required="accountType === 'company'" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-brand focus:border-brand" />
+                         </div>
+                         <div>
+@@ -212,22 +202,22 @@
+                             <input type="text" name="legal_name" value="{{ old('legal_name') }}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-brand focus:border-brand" />
+                         </div>
+                         <div>
+-                            <label class="block text-sm font-medium text-gray-700">NIF</label>
++                            <label class="block text-sm font-medium text-gray-700">NIF <span class="text-red-600">*</span></label>
+                             <input type="text" name="nif" value="{{ old('nif') }}" :required="accountType === 'company'" inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/[^0-9]/g,'')" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-brand focus:border-brand" />
+                         </div>
+                         <input type="hidden" name="category" value="Farmacia">
+                         <div class="grid md:grid-cols-2 gap-4">
+-                            <div><label class="block text-sm font-medium text-gray-700">Telefone institucional</label><input name="business_phone" :required="accountType === 'company'" value="{{ old('business_phone') }}" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg"></div>
+-                            <div><label class="block text-sm font-medium text-gray-700">Email institucional</label><input type="email" name="business_email" :required="accountType === 'company'" value="{{ old('business_email', old('email')) }}" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg"></div>
+-                            <div><label class="block text-sm font-medium text-gray-700">Província</label><input name="province" :required="accountType === 'company'" value="{{ old('province') }}" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg"></div>
+-                            <div><label class="block text-sm font-medium text-gray-700">Município</label><input name="municipality" :required="accountType === 'company'" value="{{ old('municipality') }}" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg"></div>
++                            <div><label class="block text-sm font-medium text-gray-700">Telefone institucional <span class="text-red-600">*</span></label><input name="business_phone" :required="accountType === 'company'" value="{{ old('business_phone') }}" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg"></div>
++                            <div><label class="block text-sm font-medium text-gray-700">Email institucional <span class="text-red-600">*</span></label><input type="email" name="business_email" :required="accountType === 'company'" value="{{ old('business_email', old('email')) }}" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg"></div>
++                            <div><label class="block text-sm font-medium text-gray-700">Província <span class="text-red-600">*</span></label><input name="province" :required="accountType === 'company'" value="{{ old('province') }}" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg"></div>
++                            <div><label class="block text-sm font-medium text-gray-700">Município <span class="text-red-600">*</span></label><input name="municipality" :required="accountType === 'company'" value="{{ old('municipality') }}" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg"></div>
+                             <div><label class="block text-sm font-medium text-gray-700">Bairro</label><input name="bairro" value="{{ old('bairro') }}" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg"></div>
+-                            <div><label class="block text-sm font-medium text-gray-700">Morada</label><input name="address" :required="accountType === 'company'" value="{{ old('address') }}" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg"></div>
+-                            <div><label class="block text-sm font-medium text-gray-700">Responsável pelo estabelecimento</label><input name="responsible_name" :required="accountType === 'company'" value="{{ old('responsible_name', old('name')) }}" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg"></div>
++                            <div><label class="block text-sm font-medium text-gray-700">Morada <span class="text-red-600">*</span></label><input name="address" :required="accountType === 'company'" value="{{ old('address') }}" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg"></div>
++                            <div><label class="block text-sm font-medium text-gray-700">Responsável pelo estabelecimento <span class="text-red-600">*</span></label><input name="responsible_name" :required="accountType === 'company'" value="{{ old('responsible_name', old('name')) }}" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg"></div>
+                             <div><label class="block text-sm font-medium text-gray-700">Cargo/função</label><input name="responsible_role" value="{{ old('responsible_role') }}" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg"></div>
+-                            <div><label class="block text-sm font-medium text-gray-700">Telefone do responsável</label><input name="responsible_phone" :required="accountType === 'company'" value="{{ old('responsible_phone') }}" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg"></div>
+-                            <div><label class="block text-sm font-medium text-gray-700">Número/licença</label><input name="license_number" :required="accountType === 'company'" value="{{ old('license_number') }}" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg"></div>
+-                            <div class="md:col-span-2"><label class="block text-sm font-medium text-gray-700">Documento de licenciamento (PDF/JPG/PNG, até 5 MB)</label><input type="file" name="pharmacy_license" :required="accountType === 'company'" accept=".pdf,.jpg,.jpeg,.png" class="mt-1 w-full rounded-lg border border-gray-300 p-2"></div>
++                            <div><label class="block text-sm font-medium text-gray-700">Telefone do responsável <span class="text-red-600">*</span></label><input name="responsible_phone" :required="accountType === 'company'" value="{{ old('responsible_phone') }}" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg"></div>
++                            <div><label class="block text-sm font-medium text-gray-700">Número/licença <span class="text-red-600">*</span></label><input name="license_number" :required="accountType === 'company'" value="{{ old('license_number') }}" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg"></div>
++                            <div class="md:col-span-2"><label class="block text-sm font-medium text-gray-700">Documento de licenciamento (PDF/JPG/PNG, até 5 MB) <span class="text-red-600">*</span></label><input type="file" name="pharmacy_license" :required="accountType === 'company'" accept=".pdf,.jpg,.jpeg,.png" class="mt-1 w-full rounded-lg border border-gray-300 p-2"></div>
+                             <div><label class="block text-sm font-medium text-gray-700">Abre às</label><input type="time" name="opening_time" value="{{ old('opening_time') }}" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg"></div>
+                             <div><label class="block text-sm font-medium text-gray-700">Fecha às</label><input type="time" name="closing_time" value="{{ old('closing_time') }}" class="mt-1 w-full px-3 py-2 border border-gray-300 rounded-lg"></div>
+                         </div>
+@@ -240,11 +230,11 @@
+                         <h3 class="font-semibold text-gray-800">Cadastro Hospitalar (Verificacao Obrigatoria)</h3>
+                         <div class="grid md:grid-cols-2 gap-4">
+                             <div class="md:col-span-2">
+-                                <label class="block text-sm font-medium text-gray-700">Nome oficial</label>
++                                <label class="block text-sm font-medium text-gray-700">Nome oficial <span class="text-red-600">*</span></label>
+                                 <input type="text" name="hospital_nome_oficial" value="{{ old('hospital_nome_oficial') }}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-brand focus:border-brand" />
+                             </div>
+                             <div>
+-                                <label class="block text-sm font-medium text-gray-700">Tipo</label>
++                                <label class="block text-sm font-medium text-gray-700">Tipo <span class="text-red-600">*</span></label>
+                                 <select name="hospital_tipo" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-brand focus:border-brand">
+                                     <option value="">Selecione...</option>
+                                     <option value="publico" {{ old('hospital_tipo') === 'publico' ? 'selected' : '' }}>Publico</option>
+@@ -254,23 +244,23 @@
+                                 </select>
+                             </div>
+                             <div>
+-                                <label class="block text-sm font-medium text-gray-700">NIF</label>
++                                <label class="block text-sm font-medium text-gray-700">NIF <span class="text-red-600">*</span></label>
+                                 <input type="text" name="hospital_nif" value="{{ old('hospital_nif') }}" inputmode="numeric" pattern="[0-9]*" oninput="this.value=this.value.replace(/[^0-9]/g,'')" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-brand focus:border-brand" />
+                             </div>
+                             <div>
+-                                <label class="block text-sm font-medium text-gray-700">Email institucional</label>
++                                <label class="block text-sm font-medium text-gray-700">Email institucional <span class="text-red-600">*</span></label>
+                                 <input type="email" name="hospital_email_institucional" value="{{ old('hospital_email_institucional') }}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-brand focus:border-brand" />
+                             </div>
+                             <div>
+-                                <label class="block text-sm font-medium text-gray-700">Telefone institucional</label>
++                                <label class="block text-sm font-medium text-gray-700">Telefone institucional <span class="text-red-600">*</span></label>
+                                 <input type="text" name="hospital_telefone_institucional" value="{{ old('hospital_telefone_institucional') }}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-brand focus:border-brand" />
+                             </div>
+                             <div>
+-                                <label class="block text-sm font-medium text-gray-700">Provincia</label>
++                                <label class="block text-sm font-medium text-gray-700">Provincia <span class="text-red-600">*</span></label>
+                                 <input type="text" name="hospital_provincia" value="{{ old('hospital_provincia') }}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-brand focus:border-brand" />
+                             </div>
+                             <div>
+-                                <label class="block text-sm font-medium text-gray-700">Municipio</label>
++                                <label class="block text-sm font-medium text-gray-700">Municipio <span class="text-red-600">*</span></label>
+                                 <input type="text" name="hospital_municipio" value="{{ old('hospital_municipio') }}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-brand focus:border-brand" />
+                             </div>
+                             <div>
+@@ -278,11 +268,11 @@
+                                 <input type="text" name="hospital_bairro" value="{{ old('hospital_bairro') }}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-brand focus:border-brand" />
+                             </div>
+                             <div>
+-                                <label class="block text-sm font-medium text-gray-700">Licenca sanitaria (upload)</label>
++                                <label class="block text-sm font-medium text-gray-700">Licenca sanitaria (upload) <span class="text-red-600">*</span></label>
+                                 <input type="file" name="hospital_licenca" accept=".pdf,.jpg,.jpeg,.png" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:ring-brand focus:border-brand" />
+                             </div>
+                             <div class="md:col-span-2">
+-                                <label class="block text-sm font-medium text-gray-700">Endereco completo</label>
++                                <label class="block text-sm font-medium text-gray-700">Endereco completo <span class="text-red-600">*</span></label>
+                                 <input type="text" name="hospital_endereco" value="{{ old('hospital_endereco') }}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-brand focus:border-brand" />
+                             </div>
+                         </div>
+@@ -296,7 +286,7 @@
+                             Dados do Pedido de Ajuda
+                          </h3>
+                          <div>
+-                            <label class="block text-sm font-medium text-gray-700">Descreva sua situacao</label>
++                            <label class="block text-sm font-medium text-gray-700">Descreva sua situacao <span class="text-red-600">*</span></label>
+                             <textarea name="description" rows="3" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-brand focus:border-brand">{{ old('description') }}</textarea>
+                         </div>
+                     </div>
+@@ -352,7 +342,7 @@
+ 
+                         <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                             <div>
+-                                <label class="block text-xs text-gray-600 mb-1">Latitude</label>
++                                    <label class="block text-xs text-gray-600 mb-1">Latitude <span x-show="accountType === 'needy' || accountType === 'hospital'" class="text-red-600">*</span></label>
+                                 <input
+                                     type="number"
+                                     step="0.0000001"
+@@ -366,7 +356,7 @@
+                                 >
+                             </div>
+                             <div>
+-                                <label class="block text-xs text-gray-600 mb-1">Longitude</label>
++                                    <label class="block text-xs text-gray-600 mb-1">Longitude <span x-show="accountType === 'needy' || accountType === 'hospital'" class="text-red-600">*</span></label>
+                                 <input
+                                     type="number"
+                                     step="0.0000001"
+@@ -387,8 +377,9 @@
+                     </div>
+                 </div>
+ 
+-                <button type="submit" :disabled="passwordConfirmation.length > 0 && password !== passwordConfirmation" :class="passwordConfirmation.length > 0 && password !== passwordConfirmation ? 'opacity-60 cursor-not-allowed' : ''" class="w-full flex justify-center py-3 px-4 border border-transparent rounded-xl shadow-sm text-sm font-bold text-white bg-brand hover:bg-orange-600 focus:outline-none transition-colors">
+-                    Criar Conta
++                <button type="submit" :disabled="submitting || (passwordConfirmation.length > 0 && password !== passwordConfirmation)" :aria-busy="submitting" :class="submitting || (passwordConfirmation.length > 0 && password !== passwordConfirmation) ? 'opacity-70 cursor-not-allowed' : ''" class="w-full min-h-12 flex items-center justify-center gap-2 py-3 px-4 border border-transparent rounded-xl shadow-sm text-sm font-bold text-white bg-brand hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 transition-colors disabled:cursor-wait" aria-live="polite">
++                    <svg x-show="submitting" x-cloak class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
++                    <span x-text="submitting ? 'A criar a tua conta...' : 'Criar conta'">Criar conta</span>
+                 </button>
+             </form>
+ 
+@@ -619,5 +610,15 @@
+         }
+     </script>
+     <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
++    @if ($errors->any())
++        <script>
++            document.addEventListener('DOMContentLoaded', () => {
++                const firstErrorName = @json(array_key_first($errors->messages()));
++                const fields = Array.from(document.querySelectorAll('#registration-form [name]'));
++                const firstErrorField = fields.find((field) => field.name === firstErrorName && field.type !== 'hidden' && field.getClientRects().length > 0);
++                (firstErrorField || document.getElementById('registration-errors'))?.focus();
++            });
++        </script>
++    @endif
+ </body>
+ </html>
